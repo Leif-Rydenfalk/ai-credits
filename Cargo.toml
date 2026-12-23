@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Prepaid credits for an OpenAI-compatible AI gateway, topped up by M-Pesa. Runs on your own models."
-repository = "https://github.com/ce-net/ai-credits"
+repository = "https://github.com/Leif-Rydenfalk/ai-credits"
 
 [dependencies]
 axum = "0.8"
