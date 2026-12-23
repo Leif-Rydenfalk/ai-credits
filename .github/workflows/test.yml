@@ -1,0 +1,14 @@
+name: test
+on: [push, workflow_dispatch]
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --release
+      - run: cargo build --release
+      - run: sha256sum target/release/ai-credits
+      - uses: actions/upload-artifact@v4
+        with: { name: ai-credits-linux-x86_64, path: target/release/ai-credits }

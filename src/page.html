@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI credits</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:1.2rem}h1{font-size:1.5rem}section{margin:1.6rem 0}label{display:block;margin:.6rem 0 .2rem}input,textarea,button{font:inherit;width:100%;box-sizing:border-box;padding:.7rem;border:1px solid #8888;border-radius:.5rem}button{margin-top:.7rem;background:#0a6b3d;color:#fff;border:0}button:disabled{opacity:.5}#answer{white-space:pre-wrap}.big{font-size:1.8rem}code{word-break:break-all}[hidden]{display:none}</style>
+<h1>AI credits</h1><p><b>Test version.</b> No real money moves.</p>
+<section id="new"><p>No name or email needed. You get a key; whoever has it can use your credits.</p><button id="make">Get a key</button><label for="have">Or paste your key</label><input id="have" autocomplete="off"><button id="use">Use this key</button></section>
+<section id="in" hidden><p>Your key, save it now: <code id="key"></code></p><p class="big" id="bal" aria-live="polite"></p>
+<label for="phone">M-Pesa number</label><input id="phone" inputmode="tel" placeholder="0712 345 678"><label for="amount">Shillings</label><input id="amount" inputmode="numeric" value="50"><button id="pay">Pay with M-Pesa</button><p id="state" role="status"></p>
+<label for="q">Ask something</label><textarea id="q" rows="3"></textarea><button id="ask">Ask</button><p id="answer" aria-live="polite"></p><p>For programs: base address <code id="base"></code> and your key work with any OpenAI-compatible client.</p></section>
+<script>
+const $=i=>document.getElementById(i);let key='',model='';
+async function api(p,b){const r=await fetch(p,{method:b?'POST':'GET',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:b&&JSON.stringify(b)});const v=await r.json();if(!r.ok)throw Error(v.error?.message||'It did not work. Try again.');return v}
+const run=(b,s,f)=>$(b).onclick=async()=>{$(b).disabled=true;try{await f()}catch(e){$(s).textContent=e.message}$(b).disabled=false}
+async function bal(){const c=await api('/v1/credits');$('bal').textContent=c.currency+' '+c.free}
+async function open(k){key=k;await bal();model=(await api('/v1/models')).data[0]?.id;$('key').textContent=k;$('base').textContent=location.origin+'/v1';$('new').hidden=true;$('in').hidden=false}
+run('make','make',async()=>open((await api('/v1/accounts',{})).key));run('use','use',()=>open($('have').value.trim()))
+run('pay','state',async()=>{const t=await api('/v1/topups',{phone:$('phone').value,amount:+$('amount').value});$('state').textContent='Confirm with your PIN on the phone.';for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,3000));const s=await api('/v1/topups/'+t.id);if(s.state=='paid'){$('state').textContent='Paid.';return bal()}if(s.state=='failed'){$('state').textContent='Not paid: '+s.why;return}}$('state').textContent='No answer yet. If you paid, your credits come when M-Pesa reports it.'})
+run('ask','answer',async()=>{$('answer').textContent='…';const v=await api('/v1/chat/completions',{model,messages:[{role:'user',content:$('q').value}],max_tokens:400});$('answer').textContent=v.choices[0].message.content;await bal()})
+</script></html>
